@@ -415,7 +415,17 @@ local function importConfiguration(configString, errorMsgLabel)
         end
     end
     
-    -- Валидация trackedBuffs (проверяем, что это массивы чисел)
+    -- Валидация trackedBuffs: id может быть числом, числовой строкой или ключом
+    -- существующей записи (навык добавляется в отслеживание под именем из боевого
+    -- лога, а не под числом). ТИП id не меняем: он хранится так же, как его
+    -- добавляет аддон, иначе сопоставление с данными баффа сломается ->
+    -- "неизвестный бафф".
+    local knownEntryIds = {}
+    for _, buff in ipairs(config.customBuffs or {}) do
+        if type(buff) == "table" and buff.id ~= nil then
+            knownEntryIds[tostring(buff.id)] = true
+        end
+    end
     local unitTypes = {"playerpet", "player", "target"}
     for _, unitType in ipairs(unitTypes) do
         local trackedBuffs = config.trackedBuffs[unitType]
@@ -427,10 +437,7 @@ local function importConfiguration(configString, errorMsgLabel)
             return false
         end
         for j, buffId in ipairs(trackedBuffs) do
-            -- Принимаем числа и числовые строки, но ТИП НЕ меняем: ID хранятся так
-            -- же, как их добавляет аддон (строкой), иначе сопоставление с данными
-            -- баффа сломается -> "неизвестный бафф".
-            if not tonumber(buffId) then
+            if not tonumber(buffId) and not knownEntryIds[tostring(buffId)] then
                 if errorMsgLabel then
                     errorMsgLabel:SetText(L("Error: trackedBuffs.%s contains non-number at index %s", unitType, j))
                 end
