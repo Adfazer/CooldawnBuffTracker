@@ -9,51 +9,6 @@ cooldown of the skills you choose, on panels you place anywhere on screen. It
 tracks the **Player**, the **Mount** and your current **Target** at the same
 time, each with its own panel and settings.
 
-## What's new in 2.0.0
-
-- **Several panels per unit.** Player, mount and target can each have more
-  than one panel. Every panel has its own position, size, colours and list of
-  tracked entries.
-- **Three kinds of entries.** Track a buff or debuff by its id, a skill by the
-  name the combat log uses, or a mount skill by the mana it costs. You pick
-  the kind once, when you create the entry.
-- **Target overlay.** Draw a compact row of buffs right at your target, in
-  addition to the floating panel. It works together with TrackThatPlease.
-- **Effective cooldowns.** For target entries you can describe what shortens a
-  cooldown — flat seconds, a percentage, or a full reset when a certain buff
-  appears — and the addon applies it for you.
-- **Skill icons.** Icons for the skills of all ten class trees are available in
-  the icon search, so you can pick one by name.
-- **Four languages.** English, Русский, Türkçe and 한국어. The interface,
-  hints and chat messages switch immediately, without reloading.
-- **Hints everywhere.** Every button, field and list row explains itself when
-  you hover it.
-- **Readable chat output.** Every message from the addon is coloured and starts
-  with `[CBT]`.
-- **Presets and file import/export** for the whole configuration.
-- **No other addon required.** The addon works on its own.
-
-Your settings from 1.5.0 are carried over automatically: existing entries keep
-working, and the old single layout becomes your first panel.
-
-## Installation
-
-1. Copy the `CooldawnBuffTracker` folder into `Documents\AAClassic\Addon\`, so
-   that this file exists: `Addon\CooldawnBuffTracker\main.lua`.
-2. Add one line to `Documents\AAClassic\Addon\addons.txt`:
-
-   ```
-   CooldawnBuffTracker
-   ```
-
-3. Restart the client or run `/reload`.
-
-Keep the folder name exactly `CooldawnBuffTracker` — it is also the name the
-addon uses to store your settings.
-
-Open the settings from the in-game Addon Manager (Options), from the ESC
-menu's Addon Options panel, or from the ESCMenu addon if you have it.
-
 ## Quick start
 
 1. Open **Settings** and choose a unit: **Mount**, **Player** or **Target**.
@@ -110,9 +65,8 @@ Available for target entries. For each entry you can add your own modifiers:
 - **Percent** — percentages, applied after the flat part;
 - **Reset** — the timer drops to zero when the chosen buff appears.
 
-A modifier can count always, or only while its buff is on the target. The
-addon can also learn the percentage by itself when you reuse a skill earlier
-than its cooldown predicted.
+You need this when a skill tree gives you a passive ability that lowers the
+cooldown of every skill in that tree.
 
 ### Languages
 
@@ -146,9 +100,7 @@ mount and target.
 
 ## Compatibility and limitations
 
-- Built for AAC client patch 293. A later client build may change how the game
-  reports buffs.
-- Skills are recognised by the name the combat log prints, so two enemies with
+- Skills are recognised by the name the combat log prints, so two skills with
   the same name share one timer.
 - A skill that leaves no buff and prints nothing in the combat log can only be
   tracked as a mount skill, by its mana cost.
