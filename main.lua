@@ -80,7 +80,7 @@ local CooldawnBuffTracker = {
   name = "CooldawnBuffTracker",
   author = "Adfazer & Claude",
   desc = "Track buffs, debuffs and skill cooldowns with panels, target overlay and custom entries.",
-  version = "2.0.0"
+  version = "2.0.1"
 }
 
 local buffData = {}
@@ -2820,6 +2820,13 @@ local function checkBuffs(unitType)
             icon = buffInfo.icon
           }
         end
+        -- Заглушки (ни разу не срабатывали на этой цели) в кэш не пишем:
+        -- при возврате на цель они иначе попадают в её историю.
+        for cachedId, cachedState in pairs(targetCache[currentTargetId].buffStates) do
+          if cachedState.fixedTime == nil then
+            targetCache[currentTargetId].buffStates[cachedId] = nil
+          end
+        end
       end
 
       -- Clear current target data
@@ -2848,7 +2855,12 @@ local function checkBuffs(unitType)
         targetActiveBuffs[newTargetId] = {}
       end
       for buffId, cachedBuff in pairs(newCache.buffStates) do
-        targetActiveBuffs[newTargetId][buffId] = true
+        -- В историю цели попадают только записи, которые на ней реально
+        -- срабатывали. Заглушка (создана initBuffData, fixedTime нет) при
+        -- возврате на цель иначе считалась бы «замеченной» и рисовалась готовой.
+        if cachedBuff.fixedTime then
+          targetActiveBuffs[newTargetId][buffId] = true
+        end
         targetBuffData[buffId] = {
           name = cachedBuff.name,
           icon = cachedBuff.icon,
@@ -3312,6 +3324,13 @@ local function checkBuffs(unitType)
             name = buffInfo.name,
             icon = buffInfo.icon
           }
+        end
+        -- Заглушки (ни разу не срабатывали на этой цели) в кэш не пишем:
+        -- при возврате на цель они иначе попадают в её историю.
+        for cachedId, cachedState in pairs(targetCache[currentTargetId].buffStates) do
+          if cachedState.fixedTime == nil then
+            targetCache[currentTargetId].buffStates[cachedId] = nil
+          end
         end
       end
 
