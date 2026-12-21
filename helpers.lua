@@ -96,6 +96,11 @@ function helpers.saveCanvasPositions(settings)
             for i, canvas in ipairs(widgets) do
                 local cfg = unitSettings.canvases[i]
                 if canvas and cfg then
+                    -- Во время перетаскивания смещение не читаем: до
+                    -- StopMovingOrSizing() GetOffset/GetEffectiveOffset отдают то
+                    -- pre-, то post-layout значения, и такая запись увела бы
+                    -- панель в сторону.
+                    local dragging = canvas.isDragging == true
                     -- Пишем только для уже отрисованного и видимого канваса:
                     -- у скрытого/ещё не разложенного виджета смещение не является
                     -- позицией, которую выбрал пользователь.
@@ -104,7 +109,7 @@ function helpers.saveCanvasPositions(settings)
                         local okVis, vis = pcall(function() return canvas:IsVisible() end)
                         if okVis then visible = vis and true or false end
                     end
-                    if visible and canvas.layoutSig ~= nil then
+                    if visible and not dragging and canvas.layoutSig ~= nil then
                         local ok, x, y = pcall(function()
                             local fx, fy
                             if canvas.GetEffectiveOffset then
@@ -116,6 +121,11 @@ function helpers.saveCanvasPositions(settings)
                             return fx, fy
                         end)
                         if ok and type(x) == "number" and type(y) == "number" then
+                            -- Позиция панели — целые единицы интерфейса: дробное
+                            -- смещение не воспроизводится AddAnchor'ом при
+                            -- следующей пересборке раскладки.
+                            x = math.floor(x + 0.5)
+                            y = math.floor(y + 0.5)
                             local appliedX = canvas.appliedPosX
                             local appliedY = canvas.appliedPosY
                             local moved = (appliedX == nil) or (appliedY == nil)

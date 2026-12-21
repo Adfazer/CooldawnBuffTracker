@@ -374,11 +374,16 @@ local function saveSettings()
     end
 
     -- Update position settings
+    -- Координаты панели — целые единицы интерфейса (см. normalizeCanvas):
+    -- дробное значение из поля не воспроизводится AddAnchor'ом при пересборке
+    -- раскладки. Пустое поле оставляет текущую позицию, а не сбрасывает её.
     if settingsControls.posX then
-        cfg.posX = tonumber(settingsControls.posX:GetText())
+        cfg.posX = clampIntText(settingsControls.posX:GetText(), -100000, 100000, cfg.posX or 0)
+        settingsControls.posX:SetText(tostring(cfg.posX))
     end
     if settingsControls.posY then
-        cfg.posY = tonumber(settingsControls.posY:GetText())
+        cfg.posY = clampIntText(settingsControls.posY:GetText(), -100000, 100000, cfg.posY or 0)
+        settingsControls.posY:SetText(tostring(cfg.posY))
     end
     -- Lock positioning is saved immediately on button click, use current canvas value
     if cfg.lockPositioning == nil then cfg.lockPositioning = false end
@@ -3823,7 +3828,7 @@ local function buildPositionSection(showLabelButton, iconSpacingLabel)
     local posX = helpers.createEdit('posX', posXLabel,
                                   tostring(posCfg.posX or 0), 200, 0)
     if posX then
-        posX:SetMaxTextLength(6)
+        posX:SetMaxTextLength(8)
         posX:SetWidth(50) -- Increase input field width
         posX:Show(true)
     end
@@ -3840,7 +3845,7 @@ local function buildPositionSection(showLabelButton, iconSpacingLabel)
     local posY = helpers.createEdit('posY', posYLabel,
                                   tostring(posCfg.posY or 0), 200, 0)
     if posY then
-        posY:SetMaxTextLength(6)
+        posY:SetMaxTextLength(8)
         posY:SetWidth(50) -- Increase input field width
         posY:Show(true)
     end
@@ -3869,7 +3874,21 @@ local function buildPositionSection(showLabelButton, iconSpacingLabel)
             -- Update button text
             lockButton:SetText(cfg.lockPositioning and "Lock: ON" or "Lock: OFF")
 
-            api.SaveSettings()
+            -- Lock входит в подпись раскладки, поэтому клик пересобирает панели
+            -- и пере-якорит их на сохранённые posX/posY. Сначала фиксируем живую
+            -- геометрию (helpers.updateSettings -> saveCanvasPositions), иначе
+            -- панель прыгает туда, где она была по настройкам, а не где стоит.
+            if helpers and helpers.updateSettings then
+                helpers.updateSettings()
+            else
+                api.SaveSettings()
+            end
+
+            -- Поля позиции показывают фактически сохранённые значения.
+            local after = selectedCanvasCfg()
+            if after and M.updatePositionFields then
+                M.updatePositionFields(after.posX, after.posY)
+            end
 
             -- Notify main to update dragging state
             api:Emit("ADDON_CBT_BUFFS_CHANGED")
@@ -4560,8 +4579,9 @@ end
 
 local function updatePositionFields(x, y)
     if settingsControls.posX and settingsControls.posY then
-        settingsControls.posX:SetText(tostring(x))
-        settingsControls.posY:SetText(tostring(y))
+        -- Координаты панели — целые единицы интерфейса (см. normalizeCanvas).
+        settingsControls.posX:SetText(tostring(clampIntText(x, -100000, 100000, 0)))
+        settingsControls.posY:SetText(tostring(clampIntText(y, -100000, 100000, 0)))
     end
 end
 

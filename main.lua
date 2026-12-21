@@ -80,7 +80,7 @@ local CooldawnBuffTracker = {
   name = "CooldawnBuffTracker",
   author = "Adfazer & Claude",
   desc = "Track buffs, debuffs and skill cooldowns with panels, target overlay and custom entries.",
-  version = "2.0.1"
+  version = "2.0.2"
 }
 
 local buffData = {}
@@ -1388,25 +1388,37 @@ local function createPanelCanvas(windowId, unitType, canvasIndex)
   end
 
   canvas.OnDragStop = function(self)
-    local cfg = canvasCfgOf(unitType, canvasIndex) or us
-    if cfg.lockPositioning then
-      return
-    end
-
-    self:StopMovingOrSizing()
+    -- Стоп-путь безусловный: сначала снимаем режим перемещения, флаг и курсор,
+    -- и только потом смотрим на Lock. Иначе виджет остаётся «в движении» и
+    -- панель едет за курсором без зажатой кнопки.
+    pcall(function() self:StopMovingOrSizing() end)
+    self.isDragging = false
     if self.bg then
       self.bg:SetColor(0, 0, 0, 0.4)
     end
+    api.Cursor:ClearCursor()
+
+    local cfg = canvasCfgOf(unitType, canvasIndex) or us
+    if cfg.lockPositioning then return end
 
     local x, y = self:GetEffectiveOffset()
     if x == nil or y == nil then
       x, y = self:GetOffset()
     end
     if type(x) == "number" and type(y) == "number" then
+      -- Позиция панели — целые единицы интерфейса. Дробное смещение от
+      -- GetEffectiveOffset() не воспроизводится AddAnchor'ом при пересборке
+      -- раскладки, и панель «уезжает» на следующем релайауте.
+      x = math.floor(x + 0.5)
+      y = math.floor(y + 0.5)
       cfg.posX = x
       cfg.posY = y
       self.appliedPosX = x
       self.appliedPosY = y
+      -- Экран == сохранённое состояние сразу после отпускания: пере-якорим
+      -- виджет на только что записанные значения.
+      self:RemoveAllAnchors()
+      self:AddAnchor("TOPLEFT", "UIParent", x, y)
     end
 
     if settingsPage and settingsPage.updatePositionFields
@@ -1417,13 +1429,13 @@ local function createPanelCanvas(windowId, unitType, canvasIndex)
     if helpers and helpers.updateSettings then
       helpers.updateSettings()
     end
-
-    self.isDragging = false
-    api.Cursor:ClearCursor()
   end
 
   canvas:SetHandler("OnDragStart", canvas.OnDragStart)
   canvas:SetHandler("OnDragStop", canvas.OnDragStop)
+  -- Движок может вызвать OnDragEnd ВМЕСТО OnDragStop: без этого обработчика
+  -- виджет не доходит до StopMovingOrSizing() и панель едет за курсором.
+  canvas:SetHandler("OnDragEnd", canvas.OnDragStop)
 
   if canvas.RegisterForDrag ~= nil then
     canvas:RegisterForDrag("LeftButton")
@@ -1556,6 +1568,7 @@ local function destroyCanvasWidget(canvas)
   pcall(function() canvas:StopMovingOrSizing() end)
   pcall(function() canvas:ReleaseHandler("OnDragStart") end)
   pcall(function() canvas:ReleaseHandler("OnDragStop") end)
+  pcall(function() canvas:ReleaseHandler("OnDragEnd") end)
   pcall(function() canvas:Show(false) end)
   pcall(function() api.Interface:Free(canvas) end)
 end
@@ -1866,15 +1879,17 @@ local function renderCanvas(canvas, unitType, us, activeBuffs)
     canvas:SetWidth(totalWidth + dragHandle)
     canvas:SetHeight(totalHeight)
 
-    -- Позиция и состояние drag — только при пересборке и не во время перетаскивания
+    -- Позиция — только при пересборке и не во время перетаскивания.
     if canvas.isDragging ~= true then
       canvas:RemoveAllAnchors()
       canvas:AddAnchor("TOPLEFT", "UIParent", us.posX, us.posY)
       canvas.appliedPosX = us.posX
       canvas.appliedPosY = us.posY
-      if canvas.EnableDrag ~= nil then
-        canvas:EnableDrag(not us.lockPositioning)
-      end
+    end
+    -- EnableDrag держим ВНЕ гарда на isDragging: иначе залипший флаг (стоп-путь
+    -- не дошёл до конца) навсегда отключает Lock для этого канваса.
+    if canvas.EnableDrag ~= nil then
+      canvas:EnableDrag(not us.lockPositioning)
     end
 
     if canvas.bg then
@@ -2733,6 +2748,14 @@ end
 -- Полная пересборка панелей (после сохранения настроек/пресета/импорта).
 local function refreshAllCanvases()
   if not live then return end
+  -- Живая геометрия панелей фиксируется ДО пересборки: раскладка пере-якорит
+  -- виджет на сохранённые posX/posY, и без этого шага панель прыгает туда, где
+  -- она была по настройкам, а не туда, где стоит на экране (Lock, импорт,
+  -- событие списка баффов). saveCanvasPositions пишет только реально
+  -- сдвинутые виджеты, поэтому введённое в поле значение не затирается.
+  if helpers and helpers.saveCanvasPositions then
+    pcall(function() helpers.saveCanvasPositions(settings) end)
+  end
   for _, unitType in ipairs(UNIT_TYPES) do
     pcall(syncUnitCanvases, unitType)
   end

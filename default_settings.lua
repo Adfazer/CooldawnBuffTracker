@@ -145,6 +145,14 @@ local function normalizeCanvas(canvas, index, fallbackPosY)
         canvas.name = canvas.name:gsub("^%s+", ""):gsub("%s+$", "")
         if canvas.name == "" then canvas.name = "Canvas " .. tostring(index) end
     end
+    -- Позиция панели — целые единицы интерфейса. Дробные значения приходят из
+    -- GetEffectiveOffset() (дробный UI scale) и из старых/импортированных
+    -- конфигов; при обратной записи в AddAnchor они не воспроизводятся, и
+    -- панель «уезжает» на следующей пересборке раскладки. Нормализуем здесь —
+    -- это единственная точка, через которую проходят и загрузка, и импорт.
+    canvas.posX = clampNumber(canvas.posX, -100000, 100000, CANVAS_LAYOUT_DEFAULT.posX)
+    canvas.posY = clampNumber(canvas.posY, -100000, 100000,
+        fallbackPosY or CANVAS_LAYOUT_DEFAULT.posY)
     return canvas
 end
 
