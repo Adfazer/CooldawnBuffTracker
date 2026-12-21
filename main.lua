@@ -80,7 +80,7 @@ local CooldawnBuffTracker = {
   name = "CooldawnBuffTracker",
   author = "Adfazer & Claude",
   desc = "Track buffs, debuffs and skill cooldowns with panels, target overlay and custom entries.",
-  version = "2.0.4"
+  version = "2.0.5"
 }
 
 local buffData = {}

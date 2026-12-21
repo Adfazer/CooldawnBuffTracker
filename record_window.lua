@@ -240,11 +240,14 @@ local function build()
     CbtWindow.Tooltip(unitLabel, "Unit whose journal is listed below.")
 
     local unitButtons = {}
-    local function setUnit(u)
-        unit = u
+    local function paintUnitButtons()
         for key, btn in pairs(unitButtons) do
             setColor(btn.textLabel, (key == unit) and COLORS.text or COLORS.muted)
         end
+    end
+    local function setUnit(u)
+        unit = u
+        paintUnitButtons()
         refresh()
     end
     local ux = 64
@@ -337,6 +340,12 @@ local function build()
     hint:SetExtent(420, 16)
     setColor(hint, COLORS.muted)
     hint:Show(true)
+
+    -- Активный для Add юнит должен быть виден сразу при открытии окна, а не
+    -- только после клика: setUnit вызывается лишь из OnClick, поэтому до
+    -- первого клика все три кнопки оставались в цвете createButton и было
+    -- неочевидно, куда уйдёт запись (по умолчанию это Player).
+    paintUnitButtons()
 end
 
 function M.getUnit()
