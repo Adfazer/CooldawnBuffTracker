@@ -280,8 +280,11 @@ end
 -- =========================================================================
 -- Пресеты настроек
 -- Пресет хранит полную раскладку для трёх типов юнитов (позиция, размер,
--- цвета, showLabel/showTimer И список отслеживаемых баффов trackedBuffs).
--- customBuffs и debugBuffId остаются глобальными и в пресеты не входят.
+-- цвета, showLabel/showTimer И список отслеживаемых баффов trackedBuffs)
+-- и, с 2.0.3, снимок пользовательских записей customBuffs.
+-- Загрузка пресета записи НЕ заменяет, а сливает с текущими: записи, которых
+-- в пресете нет, остаются. Совпадения выносятся в диалог выбора.
+-- debugBuffId остаётся глобальным.
 -- =========================================================================
 
 -- Типы юнитов, чьи настройки сохраняются в пресете
@@ -290,15 +293,23 @@ local PRESET_UNIT_TYPES = {"playerpet", "player", "target"}
 -- Глубокое (рекурсивное) копирование таблицы.
 -- Нужно, чтобы пресеты были независимы от текущих настроек: без этого
 -- присваивание создаёт ссылку, и правка настроек меняла бы сам пресет.
-function helpers.cloneTable(original)
+-- seen защищает от циклов: без него рекурсия падает с переполнением стека,
+-- а api.serialize на циклической таблице бросает исключение и SaveSettings
+-- перестаёт писать файл вообще.
+function helpers.cloneTable(original, seen)
     if type(original) ~= "table" then
         return original
     end
+    seen = seen or {}
+    if seen[original] then
+        return seen[original]
+    end
 
     local copy = {}
+    seen[original] = copy
     for key, value in pairs(original) do
         if type(value) == "table" then
-            copy[key] = helpers.cloneTable(value)
+            copy[key] = helpers.cloneTable(value, seen)
         else
             copy[key] = value
         end
@@ -341,6 +352,9 @@ function helpers.savePresetFromCurrent(presetName)
     for _, unitType in ipairs(PRESET_UNIT_TYPES) do
         preset[unitType] = helpers.cloneTable(settings[unitType] or {})
     end
+    -- 2.0.3: пресет несёт и пользовательские записи. Раньше они оставались
+    -- глобальными, и загрузка пресета показывала id без имени и без CD/D.
+    preset.customBuffs = helpers.cloneTable(settings.customBuffs or {})
 
     settings.presets[presetName] = preset
     settings.activePresetName = presetName
@@ -367,17 +381,122 @@ function helpers.deletePreset(presetName)
     return true
 end
 
--- Загрузить пресет: копируем его настройки в текущие (глубокая копия).
--- Недостающие ключи добиваются из defaults через nil-проверку (false сохраняется).
-function helpers.loadPreset(presetName)
+-- В каких юнитах отслеживается id (для карточки конфликта).
+local function trackedUnits(unitTables, id)
+    local out = {}
+    local key = tostring(id)
+    for _, unitType in ipairs(PRESET_UNIT_TYPES) do
+        local list = unitTables[unitType] and unitTables[unitType].trackedBuffs
+        if type(list) == "table" then
+            for _, x in ipairs(list) do
+                if tostring(x) == key then
+                    out[#out + 1] = unitType
+                    break
+                end
+            end
+        end
+    end
+    return out
+end
+
+local function entryCard(e, unitTables)
+    return {
+        id = tostring(e.id or ""),
+        name = tostring(e.name or ""),
+        kind = tostring(e.kind or "buff"),
+        cooldown = tonumber(e.cooldown) or 0,
+        timeOfAction = tonumber(e.timeOfAction) or 0,
+        tracked = trackedUnits(unitTables, e.id),
+    }
+end
+
+-- Сравнить записи пресета с текущими. Возвращает список конфликтов
+-- (пустой, если конфликтов нет) или nil + ошибку.
+function helpers.planPresetLoad(presetName)
     local settings = api.GetSettings("CooldawnBuffTracker")
     local preset = helpers.getPreset(presetName)
 
     if not preset then
-        CbtLog.error("Preset not found: %s", CbtLog.hl(presetName))
+        return nil, "Preset not found"
+    end
+
+    local conflicts = {}
+    local presetEntries = preset.customBuffs
+    if type(presetEntries) ~= "table" or #presetEntries == 0 then
+        return conflicts
+    end
+
+    local current = settings.customBuffs or {}
+    local byId = {}
+    for _, c in ipairs(current) do
+        if type(c) == "table" and c.id ~= nil then
+            byId[tostring(c.id)] = c
+        end
+    end
+
+    local currentUnits, presetUnits = {}, {}
+    for _, ut in ipairs(PRESET_UNIT_TYPES) do
+        currentUnits[ut] = settings[ut]
+        presetUnits[ut] = preset[ut]
+    end
+
+    -- 1. совпадение по id: запись одна, оставить можно только одну.
+    -- Если записи совпадают по существу (имя, тип, КД, длительность) —
+    -- выбирать нечего, конфликт не поднимаем.
+    for _, p in ipairs(presetEntries) do
+        if type(p) == "table" and p.id ~= nil then
+            local key = tostring(p.id)
+            local c = byId[key]
+            if c then
+                local cc = entryCard(c, currentUnits)
+                local pc = entryCard(p, presetUnits)
+                local same = cc.name == pc.name and cc.kind == pc.kind
+                    and cc.cooldown == pc.cooldown and cc.timeOfAction == pc.timeOfAction
+                if not same then
+                    conflicts[#conflicts + 1] = {
+                        kind = "id",
+                        current = cc,
+                        preset = pc,
+                        choice = "preset",
+                        newName = "",
+                    }
+                end
+            end
+        end
+    end
+
+    -- 2. совпадение по имени у записей с РАЗНЫМИ id: можно оставить обе
+    for _, p in ipairs(presetEntries) do
+        if type(p) == "table" and p.name ~= nil and p.name ~= "" then
+            local key = tostring(p.id)
+            for _, c in ipairs(current) do
+                if type(c) == "table" and c.name == p.name and tostring(c.id) ~= key then
+                    conflicts[#conflicts + 1] = {
+                        kind = "name",
+                        current = entryCard(c, currentUnits),
+                        preset = entryCard(p, presetUnits),
+                        choice = "current",
+                        newName = "",
+                    }
+                end
+            end
+        end
+    end
+
+    return conflicts
+end
+
+-- Применить пресет: раскладка юнитов + слияние записей по решениям.
+-- decisions — массив { kind, choice, newName, current, preset } из диалога.
+function helpers.applyPresetLoad(presetName, decisions)
+    local settings = api.GetSettings("CooldawnBuffTracker")
+    local preset = helpers.getPreset(presetName)
+
+    if not preset then
         return false, "Preset not found"
     end
 
+    -- 1. раскладка юнитов
     for _, unitType in ipairs(PRESET_UNIT_TYPES) do
         if preset[unitType] then
             local cloned = helpers.cloneTable(preset[unitType])
@@ -386,10 +505,14 @@ function helpers.loadPreset(presetName)
             if defaultSettings and defaultSettings.normalizeUnit then
                 defaultSettings.normalizeUnit(cloned, unitType)
             end
-            -- Добавляем недостающие поля из defaults, не затирая существующие
+            -- Недостающие поля — КОПИЕЙ дефолтов. Раньше здесь была ссылка, и
+            -- правка настроек после загрузки пресета меняла таблицы в модуле
+            -- дефолтов на всю сессию.
             if defaultSettings and defaultSettings[unitType] then
                 for k, v in pairs(defaultSettings[unitType]) do
-                    if k ~= "canvases" and cloned[k] == nil then cloned[k] = v end
+                    if k ~= "canvases" and cloned[k] == nil then
+                        cloned[k] = helpers.cloneTable(v)
+                    end
                 end
                 if type(cloned.canvases) ~= "table" or #cloned.canvases == 0 then
                     cloned.canvases = helpers.cloneTable(defaultSettings[unitType].canvases)
@@ -399,11 +522,101 @@ function helpers.loadPreset(presetName)
         end
     end
 
+    -- 2. слияние пользовательских записей
+    local presetEntries = preset.customBuffs
+    if type(presetEntries) == "table" then
+        local current = settings.customBuffs or {}
+        local d = decisions or {}
+
+        local dropCurrent = {}   -- id текущей записи, которую убираем
+        local addPreset = {}     -- id записи пресета, которую добавляем
+        local renamePreset = {}  -- id записи пресета -> новое имя
+        local skipPreset = {}    -- id записи пресета, которую не добавляем
+        local forcedAdd = {}     -- id, где конфликт по id решён в пользу пресета
+        local conflicted = {}    -- id записи пресета, попавший в конфликт
+
+        for _, cf in ipairs(d) do
+            local pKey = tostring(cf.preset.id)
+            local cKey = tostring(cf.current.id)
+            conflicted[pKey] = true
+            if cf.kind == "id" then
+                if cf.choice == "preset" then
+                    dropCurrent[cKey] = true
+                    addPreset[pKey] = true
+                    forcedAdd[pKey] = true
+                else
+                    skipPreset[pKey] = true
+                end
+            else
+                if cf.choice == "preset" then
+                    dropCurrent[cKey] = true
+                    addPreset[pKey] = true
+                elseif cf.choice == "both" then
+                    addPreset[pKey] = true
+                    renamePreset[pKey] = tostring(cf.newName or "")
+                else
+                    skipPreset[pKey] = true
+                end
+            end
+        end
+
+        -- записи пресета, не попавшие ни в один конфликт, добавляем без вопросов
+        for _, p in ipairs(presetEntries) do
+            if type(p) == "table" and p.id ~= nil then
+                local key = tostring(p.id)
+                if not conflicted[key] then
+                    addPreset[key] = true
+                end
+            end
+        end
+
+        local result = {}
+        for _, c in ipairs(current) do
+            if type(c) ~= "table" then
+                result[#result + 1] = c
+            elseif c.id == nil or not dropCurrent[tostring(c.id)] then
+                result[#result + 1] = c
+            end
+        end
+        for _, p in ipairs(presetEntries) do
+            if type(p) == "table" and p.id ~= nil then
+                local key = tostring(p.id)
+                local wanted = addPreset[key] and (forcedAdd[key] or not skipPreset[key])
+                if wanted then
+                    local copy = helpers.cloneTable(p)
+                    local newName = renamePreset[key]
+                    if newName and newName ~= "" then
+                        copy.name = newName
+                    end
+                    result[#result + 1] = copy
+                end
+            end
+        end
+        settings.customBuffs = result
+    end
+
     settings.activePresetName = presetName
 
     pcall(function() api.SaveSettings() end)
     CbtLog.success("Preset loaded: %s", CbtLog.hl(presetName))
     return true
+end
+
+-- Загрузить пресет. Если есть конфликты записей — возвращает
+-- false, "conflicts", conflicts, и НИЧЕГО не применяет: выбор делает диалог.
+function helpers.loadPreset(presetName)
+    local conflicts, err = helpers.planPresetLoad(presetName)
+
+    if not conflicts then
+        CbtLog.error("Preset not found: %s", CbtLog.hl(presetName))
+        return false, err or "Preset not found"
+    end
+
+    if #conflicts > 0 then
+        return false, "conflicts", conflicts
+    end
+
+    return helpers.applyPresetLoad(presetName, {})
 end
 
 -- Есть ли сейчас активный пресет

@@ -528,6 +528,30 @@ skill log	журнал навыков
 timer %s %s->%s now=%.2f D=%s CD=%s fixed=%s ready=%s rem=%s	таймер %s %s->%s now=%.2f D=%s CD=%s fixed=%s ready=%s rem=%s
 too many modifiers	слишком много модификаторов
 updateVisibleItems not found!	updateVisibleItems не найден!
+Preset entries	Записи пресета
+Preset %s: %d entries need your choice.	Пресет %s: %d записей требуют выбора.
+Same id - only one entry can stay.	Одинаковый id - может остаться только одна запись.
+Same name, different ids - you may keep both.	Одинаковое имя, разные id - можно оставить обе.
+%s: %s (%s) - %s, CD %s s, D %s s%s	%s: %s (%s) - %s, КД %s с, Д %s с%s
+ - tracked: %s	 - отслеживается: %s
+Keep current	Оставить текущую
+Keep preset	Оставить из пресета
+Keep both	Оставить обе
+Keep the entry you already have and drop the preset one.	Оставить запись, которая уже есть, и убрать запись из пресета.
+Keep the entry from the preset and drop the current one.	Оставить запись из пресета и убрать текущую.
+Keep both entries. The preset one must be renamed so the two names differ.	Оставить обе записи. Запись из пресета нужно переименовать, чтобы имена различались.
+New name for the preset entry. Only the displayed name changes, the id stays the same, so tracking is not affected.	Новое имя для записи из пресета. Меняется только отображаемое имя, id остаётся прежним, поэтому отслеживание не ломается.
+Apply	Применить
+Close without loading the preset. Nothing changes.	Закрыть, не загружая пресет. Ничего не меняется.
+Load the preset with the choices above.	Загрузить пресет с выбранными решениями.
+Enter a new name for the preset entry.	Введите новое имя для записи из пресета.
+The new name must differ from the existing one.	Новое имя должно отличаться от существующего.
+This name is already used by another entry.	Это имя уже занято другой записью.
+Previous page of conflicts.	Предыдущая страница конфликтов.
+Next page of conflicts.	Следующая страница конфликтов.
+Page %s - 4 conflicts per page.	Страница %s - 4 конфликта на странице.
+Current	Текущая
+Preset	Пресет
 ]==]
 
 dict.tr = [==[
@@ -1028,6 +1052,30 @@ skill log	beceri kaydı
 timer %s %s->%s now=%.2f D=%s CD=%s fixed=%s ready=%s rem=%s	zamanlayıcı %s %s->%s now=%.2f D=%s CD=%s fixed=%s ready=%s rem=%s
 too many modifiers	çok fazla değiştirici
 updateVisibleItems not found!	updateVisibleItems bulunamadı!
+Preset entries	Ön ayar kayıtları
+Preset %s: %d entries need your choice.	Ön ayar %s: %d kayıt seçiminizi bekliyor.
+Same id - only one entry can stay.	Aynı id - yalnızca bir kayıt kalabilir.
+Same name, different ids - you may keep both.	Aynı ad, farklı id - ikisini de bırakabilirsiniz.
+%s: %s (%s) - %s, CD %s s, D %s s%s	%s: %s (%s) - %s, CD %s sn, D %s sn%s
+ - tracked: %s	 - izlenen: %s
+Keep current	Mevcudu bırak
+Keep preset	Ön ayarı bırak
+Keep both	İkisini de bırak
+Keep the entry you already have and drop the preset one.	Zaten var olan kaydı bırak, ön ayardakini kaldır.
+Keep the entry from the preset and drop the current one.	Ön ayardaki kaydı bırak, mevcudu kaldır.
+Keep both entries. The preset one must be renamed so the two names differ.	İki kaydı da bırak. Ön ayardaki yeniden adlandırılmalı.
+New name for the preset entry. Only the displayed name changes, the id stays the same, so tracking is not affected.	Ön ayar kaydı için yeni ad. Yalnızca görünen ad değişir, id aynı kalır, izleme bozulmaz.
+Apply	Uygula
+Close without loading the preset. Nothing changes.	Ön ayarı yüklemeden kapat. Hiçbir şey değişmez.
+Load the preset with the choices above.	Yukarıdaki seçimlerle ön ayarı yükle.
+Enter a new name for the preset entry.	Ön ayar kaydı için yeni ad girin.
+The new name must differ from the existing one.	Yeni ad mevcut olandan farklı olmalı.
+This name is already used by another entry.	Bu ad başka bir kayıt tarafından kullanılıyor.
+Previous page of conflicts.	Önceki çakışma sayfası.
+Next page of conflicts.	Sonraki çakışma sayfası.
+Page %s - 4 conflicts per page.	Sayfa %s - sayfa başına 4 çakışma.
+Current	Mevcut
+Preset	Ön ayar
 ]==]
 dict.ko = [==[
  (active)	 (활성)
@@ -1527,6 +1575,30 @@ skill log	스킬 기록
 timer %s %s->%s now=%.2f D=%s CD=%s fixed=%s ready=%s rem=%s	타이머 %s %s->%s now=%.2f D=%s CD=%s fixed=%s ready=%s rem=%s
 too many modifiers	수정자가 너무 많습니다
 updateVisibleItems not found!	updateVisibleItems를 찾을 수 없습니다!
+Preset entries	프리셋 항목
+Preset %s: %d entries need your choice.	프리셋 %s: %d개 항목에 선택이 필요합니다.
+Same id - only one entry can stay.	같은 id - 하나만 남길 수 있습니다.
+Same name, different ids - you may keep both.	같은 이름, 다른 id - 둘 다 남길 수 있습니다.
+%s: %s (%s) - %s, CD %s s, D %s s%s	%s: %s (%s) - %s, 재사용 %s초, 지속 %s초%s
+ - tracked: %s	 - 추적 중: %s
+Keep current	현재 항목 유지
+Keep preset	프리셋 항목 유지
+Keep both	둘 다 유지
+Keep the entry you already have and drop the preset one.	이미 있는 항목을 남기고 프리셋 항목을 제거합니다.
+Keep the entry from the preset and drop the current one.	프리셋 항목을 남기고 현재 항목을 제거합니다.
+Keep both entries. The preset one must be renamed so the two names differ.	두 항목을 모두 남깁니다. 프리셋 항목은 이름을 바꿔야 합니다.
+New name for the preset entry. Only the displayed name changes, the id stays the same, so tracking is not affected.	프리셋 항목의 새 이름. 표시 이름만 바뀌고 id는 그대로라 추적이 깨지지 않습니다.
+Apply	적용
+Close without loading the preset. Nothing changes.	프리셋을 불러오지 않고 닫습니다. 아무것도 바뀌지 않습니다.
+Load the preset with the choices above.	위 선택으로 프리셋을 불러옵니다.
+Enter a new name for the preset entry.	프리셋 항목의 새 이름을 입력하세요.
+The new name must differ from the existing one.	새 이름은 기존 이름과 달라야 합니다.
+This name is already used by another entry.	이 이름은 이미 다른 항목이 사용 중입니다.
+Previous page of conflicts.	이전 충돌 페이지.
+Next page of conflicts.	다음 충돌 페이지.
+Page %s - 4 conflicts per page.	페이지 %s - 페이지당 충돌 4개.
+Current	현재
+Preset	프리셋
 ]==]
 -- <<< DICT
 
