@@ -461,7 +461,7 @@ Thank you for supporting the development!	Спасибо за поддержку
 Thank you for your hard work!	Спасибо за вашу работу!
 Timer font size in pixels (8-40). Applies on Enter.	Размер шрифта таймера в пикселях (8-40). Применяется по Enter.
 Timer settings	Настройки таймера
-Track buffs, debuffs and skill cooldowns with panels, target overlay and custom entries.	Отслеживание баффов, дебаффов и откатов навыков с панелями, оверлеем цели и кастомными записями.
+Buff, debuff, cooldown tracker	Баффы, дебаффы, откаты
 Track this ID/name on the current unit and canvas.	Отслеживать этот ID/имя на текущем юните и канвасе.
 Tracked entries:	Отслеживаемые записи:
 Tracking key of this entry; it cannot be changed here.	Ключ отслеживания этой записи; здесь его изменить нельзя.
@@ -985,7 +985,7 @@ Thank you for supporting the development!	Geliştirmeyi desteklediğiniz için t
 Thank you for your hard work!	Emeğiniz için teşekkürler!
 Timer font size in pixels (8-40). Applies on Enter.	Geri sayım yazı boyutu piksel (8-40). Enter ile uygulanır.
 Timer settings	Geri sayım ayarları
-Track buffs, debuffs and skill cooldowns with panels, target overlay and custom entries.	Paneller, hedef kaplaması ve özel girdilerle büff, debuff ve beceri bekleme sürelerini izleyin.
+Buff, debuff, cooldown tracker	Büff, debuff, bekleme süresi
 Track this ID/name on the current unit and canvas.	Bu ID/adı geçerli birim ve tuvalde izler.
 Tracked entries:	İzlenen kayıtlar:
 Tracking key of this entry; it cannot be changed here.	Bu kaydın izleme anahtarı; burada değiştirilemez.
@@ -1508,7 +1508,7 @@ Thank you for supporting the development!	개발을 후원해 주셔서 감사�
 Thank you for your hard work!	노고에 감사드립니다!
 Timer font size in pixels (8-40). Applies on Enter.	카운트다운 글꼴 크기(픽셀, 8-40). Enter로 적용됩니다.
 Timer settings	카운트다운 설정
-Track buffs, debuffs and skill cooldowns with panels, target overlay and custom entries.	패널, 대상 오버레이 및 사용자 정의 항목으로 버프, 디버프 및 스킬 재사용 대기시간을 추적합니다.
+Buff, debuff, cooldown tracker	버프, 디버프, 재사용 대기시간
 Track this ID/name on the current unit and canvas.	현재 유닛과 캔버스에서 이 ID/이름을 추적합니다.
 Tracked entries:	추적 항목:
 Tracking key of this entry; it cannot be changed here.	이 항목의 추적 키이며 여기서는 변경할 수 없습니다.
