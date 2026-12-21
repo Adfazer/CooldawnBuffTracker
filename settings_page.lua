@@ -294,6 +294,47 @@ local function readDrawableColor(drawable)
     return { r = r, g = g or r, b = b or r, a = a or 1 }
 end
 
+-- Поля, которые применяются по Enter. Пока текст поля отличается от значения
+-- в настройках, подложка поля красится в «не применено», а справа от сетки
+-- висит подсказка. Поведение не меняется: Enter и закрытие окна по-прежнему
+-- применяют и сохраняют всё — это только индикация.
+local APPLY_FIELD_KEYS = {
+    "iconSize", "iconSpacing", "gridColumns", "gridRows",
+    "maxIcons", "gridRowSpacing", "posX", "posY", "timerFontSize",
+}
+local APPLY_BG_CLEAN = {0.22, 0.24, 0.28, 1}
+local APPLY_BG_DIRTY = {0.45, 0.33, 0.10, 1}
+local applyHintLabel
+
+local function refreshApplyHints()
+    local cfg = selectedCanvasCfg()
+    if not cfg then return end
+    local dirty = 0
+    for _, key in ipairs(APPLY_FIELD_KEYS) do
+        local edit = settingsControls[key]
+        if edit and edit.GetText then
+            local applied = cfg[key]
+            local isDirty = (applied ~= nil)
+                and (tostring(edit:GetText() or "") ~= tostring(applied))
+            if isDirty then dirty = dirty + 1 end
+            pcall(function()
+                if edit.bg then
+                    local c = isDirty and APPLY_BG_DIRTY or APPLY_BG_CLEAN
+                    edit.bg:SetColor(c[1], c[2], c[3], c[4])
+                end
+            end)
+        end
+    end
+    if applyHintLabel then
+        if dirty > 0 then
+            applyHintLabel:SetText(L("Not applied yet - press Enter"))
+            applyHintLabel:Show(true)
+        else
+            applyHintLabel:Show(false)
+        end
+    end
+end
+
 local function saveSettings()
     -- Get current settings
     settings = helpers.getSettings()
@@ -482,6 +523,9 @@ local function saveSettings()
     if helpers and helpers.updateSettings then
         helpers.updateSettings()
     end
+
+    -- Поля переписаны применёнными значениями — снимаем подсветку.
+    pcall(refreshApplyHints)
 end
 
 -- Применять значение поля по Enter (та же логика, что у кнопки Save),
@@ -500,6 +544,10 @@ local function bindApplyOnEnter(edit)
     edit:SetHandler("OnEnterPressed", function(self)
         if self and self.ClearFocus then self:ClearFocus() end
         applySaveKeepPages()
+    end)
+    -- Индикация «не применено»: пересчитываем при каждом изменении текста.
+    pcall(function()
+        edit:SetHandler("OnTextChanged", function() refreshApplyHints() end)
     end)
 end
 
@@ -1039,6 +1087,9 @@ local function addPixelViewerButton()
         CbtWindow.Tooltip(pixelViewButton, "Open the support window with the donation addresses.")
         settingsControls.pixelViewButton = pixelViewButton
     end
+
+    -- Поля перезаполнены значениями выбранного канваса — подсветка снимается.
+    pcall(refreshApplyHints)
 end
 
 
@@ -3703,6 +3754,14 @@ local function buildIconSection(customBuffErrorPanel)
     gridGroupLabel:Show(true)
     CbtWindow.Tooltip(gridGroupLabel, "Grid: icons per row, number of rows, the cap and the vertical gap.")
     settingsControls.gridGroupLabel = gridGroupLabel
+
+    -- Подсказка «не применено» — справа от полей сетки, в свободной области.
+    -- Поля кончаются на x=145 внутри gridGroupLabel (он 320 шириной), поэтому
+    -- 155..315 свободны; абсолютно это 1015..1175 при окне 1200 — правая
+    -- колонка кнопок там не стоит (Debug/Record на y 44..94).
+    applyHintLabel = helpers.createLabel('cbtApplyHint', gridGroupLabel, "", 155, 25, 13)
+    applyHintLabel:SetExtent(160, 20)
+    applyHintLabel:Show(false)
 
     -- Columns
     local gridColumnsLabel = helpers.createLabel('gridColumnsLabel', gridGroupLabel,

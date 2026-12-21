@@ -336,6 +336,7 @@ No custom entries yet	Пользовательских записей пока �
 No presets saved	Сохранённых пресетов нет
 No target selected	Цель не выбрана
 Not learned	Не выучено
+Not applied yet - press Enter	Не применено - нажмите Enter
 Nothing found. Press Scan dump or change the query.	Ничего не найдено. Нажмите Scan dump или измените запрос.
 Nothing tracked yet	Пока ничего не отслеживается
 OFF	ВЫКЛ
@@ -835,6 +836,7 @@ No custom entries yet	Henüz özel kayıt yok
 No presets saved	Kayıtlı ön ayar yok
 No target selected	Hedef seçilmedi
 Not learned	Öğrenilmedi
+Not applied yet - press Enter	Henüz uygulanmadı - Enter'a basın
 Nothing found. Press Scan dump or change the query.	Bulunamadı. Scan dump'a basın veya sorguyu değiştirin.
 Nothing tracked yet	Henüz hiçbir şey izlenmiyor
 OFF	KAPALI
@@ -1333,6 +1335,7 @@ No custom entries yet	아직 사용자 지정 항목이 없습니다
 No presets saved	저장된 프리셋이 없습니다
 No target selected	선택된 대상 없음
 Not learned	학습되지 않음
+Not applied yet - press Enter	아직 적용되지 않음 - Enter를 누르세요
 Nothing found. Press Scan dump or change the query.	찾은 결과가 없습니다. Scan dump를 누르거나 검색어를 변경하세요.
 Nothing tracked yet	아직 추적 중인 항목이 없습니다
 OFF	끔
