@@ -80,7 +80,7 @@ local CooldawnBuffTracker = {
   name = "CooldawnBuffTracker",
   author = "Adfazer & Claude",
   desc = "Buff, debuff, cooldown tracker",
-  version = "2.0.5"
+  version = "2.0.7"
 }
 
 local buffData = {}

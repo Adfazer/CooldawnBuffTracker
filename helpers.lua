@@ -421,6 +421,16 @@ function helpers.planPresetLoad(presetName)
     end
 
     local conflicts = {}
+    local seenConflict = {}
+    local function addConflict(cf)
+        -- одна и та же пара не должна попасть в список дважды: в текущем
+        -- списке могли накопиться копии одной записи (см. applyPresetLoad).
+        local key = cf.kind .. "|" .. cf.current.id .. "|" .. cf.preset.id
+        if seenConflict[key] then return end
+        seenConflict[key] = true
+        conflicts[#conflicts + 1] = cf
+    end
+
     local presetEntries = preset.customBuffs
     if type(presetEntries) ~= "table" or #presetEntries == 0 then
         return conflicts
@@ -453,13 +463,13 @@ function helpers.planPresetLoad(presetName)
                 local same = cc.name == pc.name and cc.kind == pc.kind
                     and cc.cooldown == pc.cooldown and cc.timeOfAction == pc.timeOfAction
                 if not same then
-                    conflicts[#conflicts + 1] = {
+                    addConflict({
                         kind = "id",
                         current = cc,
                         preset = pc,
                         choice = "preset",
                         newName = "",
-                    }
+                    })
                 end
             end
         end
@@ -471,13 +481,13 @@ function helpers.planPresetLoad(presetName)
             local key = tostring(p.id)
             for _, c in ipairs(current) do
                 if type(c) == "table" and c.name == p.name and tostring(c.id) ~= key then
-                    conflicts[#conflicts + 1] = {
+                    addConflict({
                         kind = "name",
                         current = entryCard(c, currentUnits),
                         preset = entryCard(p, presetUnits),
                         choice = "current",
                         newName = "",
-                    }
+                    })
                 end
             end
         end
@@ -571,24 +581,42 @@ function helpers.applyPresetLoad(presetName, decisions)
         end
 
         local result = {}
+        local keptIds = {}    -- id, который уже занят оставленной текущей записью
+        local keptSigs = {}   -- id -> сигнатура записи, чтобы не копить точные дубли
         for _, c in ipairs(current) do
             if type(c) ~= "table" then
                 result[#result + 1] = c
-            elseif c.id == nil or not dropCurrent[tostring(c.id)] then
+            elseif c.id == nil then
                 result[#result + 1] = c
+            else
+                local key = tostring(c.id)
+                if not dropCurrent[key] then
+                    local sig = tostring(c.name or "") .. "|" .. tostring(c.kind or "buff")
+                        .. "|" .. tostring(tonumber(c.cooldown) or 0)
+                        .. "|" .. tostring(tonumber(c.timeOfAction) or 0)
+                    -- точная копия уже есть: не размножаем запись
+                    if not (keptIds[key] and keptSigs[key] == sig) then
+                        result[#result + 1] = c
+                        keptIds[key] = true
+                        keptSigs[key] = sig
+                    end
+                end
             end
         end
         for _, p in ipairs(presetEntries) do
             if type(p) == "table" and p.id ~= nil then
                 local key = tostring(p.id)
                 local wanted = addPreset[key] and (forcedAdd[key] or not skipPreset[key])
-                if wanted then
+                -- id уже занят оставленной текущей записью — добавлять копию нельзя,
+                -- иначе одна запись размножается при каждой загрузке пресета.
+                if wanted and not keptIds[key] then
                     local copy = helpers.cloneTable(p)
                     local newName = renamePreset[key]
                     if newName and newName ~= "" then
                         copy.name = newName
                     end
                     result[#result + 1] = copy
+                    keptIds[key] = true
                 end
             end
         end
