@@ -28,9 +28,12 @@ local mergeRows = {}
 local mergeState = nil
 local mergePage = 1
 local MERGE_ROWS_PER_PAGE = 4
-local MERGE_ROW_STEP = 80
-local MERGE_ROW_H = 76
-local MERGE_CARD_W = 420
+local MERGE_ROW_STEP = 94
+local MERGE_ROW_H = 90
+-- Карточки идут ДВУМЯ строками на всю ширину, а не в две колонки: в колонках
+-- длинный текст наезжал на соседнюю карточку и вылезал за рамку.
+local MERGE_ROW_W = 850
+local MERGE_TEXT_W = 840
 
 -- Предварительное объявление локальных функций (Lua 5.1 требует порядка)
 local openPresetWindow, closePresetWindow, destroyPresetWindow
@@ -489,43 +492,43 @@ end
 local function buildMergeRow(index)
     local container = mergeControls.container
     local row = container:CreateChildWidget("emptywidget", "cbtMergeRow" .. index, 0, true)
-    row:SetExtent(870, MERGE_ROW_H)
+    row:SetExtent(MERGE_ROW_W, MERGE_ROW_H)
     row:RemoveAllAnchors()
     row:AddAnchor("TOPLEFT", container, 10, 8 + (index - 1) * MERGE_ROW_STEP)
     row:Show(false)
 
-    local kindLabel = helpers.createLabel('cbtMergeKind' .. index, row, "", 0, 2, 13)
-    kindLabel:SetWidth(860)
+    local kindLabel = helpers.createLabel('cbtMergeKind' .. index, row, "", 0, 0, 13)
+    kindLabel:SetWidth(MERGE_TEXT_W)
     kindLabel:Show(true)
 
-    local curLabel = helpers.createLabel('cbtMergeCur' .. index, row, "", 0, 22, 13)
-    curLabel:SetWidth(MERGE_CARD_W)
+    local curLabel = helpers.createLabel('cbtMergeCur' .. index, row, "", 0, 20, 12)
+    curLabel:SetWidth(MERGE_TEXT_W)
     curLabel.style:SetColor(0.80, 0.82, 0.86, 1)
     curLabel:Show(true)
 
-    local preLabel = helpers.createLabel('cbtMergePre' .. index, row, "", MERGE_CARD_W + 10, 22, 13)
-    preLabel:SetWidth(MERGE_CARD_W)
+    local preLabel = helpers.createLabel('cbtMergePre' .. index, row, "", 0, 40, 12)
+    preLabel:SetWidth(MERGE_TEXT_W)
     preLabel.style:SetColor(0.80, 0.82, 0.86, 1)
     preLabel:Show(true)
 
-    local btnCurrent = helpers.createButton('cbtMergeBtnCur' .. index, row, 'Keep current', 0, 48,
+    local btnCurrent = helpers.createButton('cbtMergeBtnCur' .. index, row, 'Keep current', 0, 62,
         "Keep the entry you already have and drop the preset one.")
-    btnCurrent:SetExtent(110, 22)
+    btnCurrent:SetExtent(130, 22)
     btnCurrent:Show(true)
 
-    local btnPreset = helpers.createButton('cbtMergeBtnPre' .. index, row, 'Keep preset', 120, 48,
+    local btnPreset = helpers.createButton('cbtMergeBtnPre' .. index, row, 'Keep preset', 140, 62,
         "Keep the entry from the preset and drop the current one.")
-    btnPreset:SetExtent(110, 22)
+    btnPreset:SetExtent(150, 22)
     btnPreset:Show(true)
 
-    local btnBoth = helpers.createButton('cbtMergeBtnBoth' .. index, row, 'Keep both', 240, 48,
+    local btnBoth = helpers.createButton('cbtMergeBtnBoth' .. index, row, 'Keep both', 300, 62,
         "Keep both entries. The preset one must be renamed so the two names differ.")
-    btnBoth:SetExtent(110, 22)
+    btnBoth:SetExtent(120, 22)
     btnBoth:Show(false)
 
-    local renameEdit = helpers.createEdit('cbtMergeRename' .. index, row, "", 360, 48,
+    local renameEdit = helpers.createEdit('cbtMergeRename' .. index, row, "", 430, 62,
         "New name for the preset entry. Only the displayed name changes, the id stays the same, so tracking is not affected.")
-    renameEdit:SetWidth(230)
+    renameEdit:SetExtent(230, 20)
     renameEdit:SetMaxTextLength(40)
     renameEdit:Show(false)
 
@@ -673,7 +676,7 @@ local function createMergeWindowUI()
     mergeControls.headerLabel = headerLabel
 
     local container = api.Interface:CreateWidget('window', 'cbtMergeListContainer', mergeWindow)
-    container:SetExtent(870, 340)
+    container:SetExtent(870, 400)
     container:RemoveAllAnchors()
     container:AddAnchor("TOPLEFT", mergeWindow, 15, 66)
     container:Show(true)
@@ -701,10 +704,12 @@ local function createMergeWindowUI()
         mergeRows[i] = buildMergeRow(i)
     end
 
-    local prevButton = helpers.createButton('cbtMergePrevBtn', container, '<', 0, 0)
+    -- Листалка стоит ПОД списком, а не внутри него: внутри она наезжала на
+    -- кнопки последней строки.
+    local prevButton = helpers.createButton('cbtMergePrevBtn', mergeWindow, '<', 0, 0)
     prevButton:SetExtent(30, 25)
     prevButton:RemoveAllAnchors()
-    prevButton:AddAnchor("BOTTOMLEFT", container, 10, -5)
+    prevButton:AddAnchor("TOPLEFT", mergeWindow, 15, 474)
     CbtWindow.Tooltip(prevButton, "Previous page of conflicts.")
     prevButton:SetHandler("OnClick", function()
         if mergePage > 1 then
@@ -714,7 +719,7 @@ local function createMergeWindowUI()
     end)
     prevButton:Show(true)
 
-    local pageIndicator = helpers.createLabel('cbtMergePageIndicator', container, "1/1", 0, 0, 14)
+    local pageIndicator = helpers.createLabel('cbtMergePageIndicator', mergeWindow, "1/1", 0, 0, 14)
     pageIndicator:SetExtent(50, 25)
     pageIndicator:RemoveAllAnchors()
     pageIndicator:AddAnchor("LEFT", prevButton, "RIGHT", 5, 0)
@@ -725,7 +730,7 @@ local function createMergeWindowUI()
     end)
     mergeControls.pageIndicator = pageIndicator
 
-    local nextButton = helpers.createButton('cbtMergeNextBtn', container, '>', 0, 0)
+    local nextButton = helpers.createButton('cbtMergeNextBtn', mergeWindow, '>', 0, 0)
     nextButton:SetExtent(30, 25)
     nextButton:RemoveAllAnchors()
     nextButton:AddAnchor("LEFT", pageIndicator, "RIGHT", 5, 0)
