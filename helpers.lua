@@ -81,68 +81,19 @@ end
 
 local UNIT_TYPES = {"playerpet", "player", "target"}
 
--- Сохраняет позицию каждого живого канваса в его собственную запись
--- canvases[i].posX/posY. Пишем только если виджет реально сдвинут относительно
--- последней применённой раскладки: иначе введённое в поле значение позиции
--- было бы затёрто старым смещением до пересборки панели.
+-- Раньше здесь читалось смещение каждого живого канваса и писалось в
+-- canvases[i].posX/posY. Это убрано: см. комментарий внутри функции.
 function helpers.saveCanvasPositions(settings)
-    settings = settings or api.GetSettings("CooldawnBuffTracker")
-    if not settings or type(CANVAS_REGISTRY) ~= "table" then return end
-
-    for _, unitType in ipairs(UNIT_TYPES) do
-        local unitSettings = settings[unitType]
-        local widgets = CANVAS_REGISTRY[unitType]
-        if unitSettings and type(unitSettings.canvases) == "table" and type(widgets) == "table" then
-            for i, canvas in ipairs(widgets) do
-                local cfg = unitSettings.canvases[i]
-                if canvas and cfg then
-                    -- Во время перетаскивания смещение не читаем: до
-                    -- StopMovingOrSizing() GetOffset/GetEffectiveOffset отдают то
-                    -- pre-, то post-layout значения, и такая запись увела бы
-                    -- панель в сторону.
-                    local dragging = canvas.isDragging == true
-                    -- Пишем только для уже отрисованного и видимого канваса:
-                    -- у скрытого/ещё не разложенного виджета смещение не является
-                    -- позицией, которую выбрал пользователь.
-                    local visible = true
-                    if canvas.IsVisible then
-                        local okVis, vis = pcall(function() return canvas:IsVisible() end)
-                        if okVis then visible = vis and true or false end
-                    end
-                    if visible and not dragging and canvas.layoutSig ~= nil then
-                        local ok, x, y = pcall(function()
-                            local fx, fy
-                            if canvas.GetEffectiveOffset then
-                                fx, fy = canvas:GetEffectiveOffset()
-                            end
-                            if fx == nil or fy == nil then
-                                fx, fy = canvas:GetOffset()
-                            end
-                            return fx, fy
-                        end)
-                        if ok and type(x) == "number" and type(y) == "number" then
-                            -- Позиция панели — целые единицы интерфейса: дробное
-                            -- смещение не воспроизводится AddAnchor'ом при
-                            -- следующей пересборке раскладки.
-                            x = math.floor(x + 0.5)
-                            y = math.floor(y + 0.5)
-                            local appliedX = canvas.appliedPosX
-                            local appliedY = canvas.appliedPosY
-                            local moved = (appliedX == nil) or (appliedY == nil)
-                                or (math.abs(x - appliedX) > 0.5) or (math.abs(y - appliedY) > 0.5)
-                            -- (0,0) — типичный «пустой» ответ виджета, который ещё не
-                            -- разложен; настоящий перенос в 0,0 уже сохранён OnDragStop.
-                            local sane = (x ~= 0) or (y ~= 0)
-                            if moved and sane and (cfg.posX ~= x or cfg.posY ~= y) then
-                                cfg.posX = x
-                                cfg.posY = y
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
+    -- Намеренно пустая. Смещение виджета НЕЛЬЗЯ читать вне перетаскивания:
+    -- GetOffset/GetEffectiveOffset отдают то pre-, то post-layout значения, и вне
+    -- drag-стопа это post-layout, то есть device-пиксели. При UI scale ~= 1 они
+    -- отличаются от того, что мы сами записали в AddAnchor, сравнение с
+    -- appliedPosX даёт «виджет сдвинут», и следующая пересборка раскладки
+    -- уводит панель вверх-влево на pos * (1 - 1/scale). При scale 1.0 pre- и
+    -- post-layout совпадают, поэтому баг виден только не на 100%.
+    -- Позицию пишет только OnDragStop — сразу после StopMovingOrSizing(),
+    -- где значение ещё в пространстве якоря.
+    return
 end
 
 function helpers.updateSettings(newSettings)

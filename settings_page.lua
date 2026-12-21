@@ -3875,14 +3875,10 @@ local function buildPositionSection(showLabelButton, iconSpacingLabel)
             lockButton:SetText(cfg.lockPositioning and "Lock: ON" or "Lock: OFF")
 
             -- Lock входит в подпись раскладки, поэтому клик пересобирает панели
-            -- и пере-якорит их на сохранённые posX/posY. Сначала фиксируем живую
-            -- геометрию (helpers.updateSettings -> saveCanvasPositions), иначе
-            -- панель прыгает туда, где она была по настройкам, а не где стоит.
-            if helpers and helpers.updateSettings then
-                helpers.updateSettings()
-            else
-                api.SaveSettings()
-            end
+            -- и пере-якорит их на сохранённые posX/posY. Позицию панели пишет
+            -- только OnDragStop, поэтому сохранённое значение всегда совпадает
+            -- с тем, что применил AddAnchor, и панель остаётся на месте.
+            api.SaveSettings()
 
             -- Поля позиции показывают фактически сохранённые значения.
             local after = selectedCanvasCfg()

@@ -80,7 +80,7 @@ local CooldawnBuffTracker = {
   name = "CooldawnBuffTracker",
   author = "Adfazer & Claude",
   desc = "Track buffs, debuffs and skill cooldowns with panels, target overlay and custom entries.",
-  version = "2.0.2"
+  version = "2.0.3"
 }
 
 local buffData = {}
@@ -2748,14 +2748,6 @@ end
 -- Полная пересборка панелей (после сохранения настроек/пресета/импорта).
 local function refreshAllCanvases()
   if not live then return end
-  -- Живая геометрия панелей фиксируется ДО пересборки: раскладка пере-якорит
-  -- виджет на сохранённые posX/posY, и без этого шага панель прыгает туда, где
-  -- она была по настройкам, а не туда, где стоит на экране (Lock, импорт,
-  -- событие списка баффов). saveCanvasPositions пишет только реально
-  -- сдвинутые виджеты, поэтому введённое в поле значение не затирается.
-  if helpers and helpers.saveCanvasPositions then
-    pcall(function() helpers.saveCanvasPositions(settings) end)
-  end
   for _, unitType in ipairs(UNIT_TYPES) do
     pcall(syncUnitCanvases, unitType)
   end
