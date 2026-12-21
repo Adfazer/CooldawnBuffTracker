@@ -80,10 +80,6 @@ open windows.
   entries, colours) under a name and load it later.
 - **Import / Export to file** — share your configuration as a file.
 
-### Debugging
-
-- **Debug mode** — print buff ids to chat to find new buffs to track.
-
 ## Using Import / Export
 
 Open the settings window and click the Import/Export button.
@@ -111,7 +107,7 @@ mount and target.
 
 ## Version
 
-**Current Version:** 2.0.1
+**Current Version:** 2.0.2
 
 ## Credits
 
