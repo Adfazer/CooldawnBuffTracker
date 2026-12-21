@@ -80,7 +80,7 @@ local CooldawnBuffTracker = {
   name = "CooldawnBuffTracker",
   author = "Adfazer & Claude",
   desc = "Track buffs, debuffs and skill cooldowns with panels, target overlay and custom entries.",
-  version = "2.0.3"
+  version = "2.0.4"
 }
 
 local buffData = {}
@@ -1385,6 +1385,15 @@ local function createPanelCanvas(windowId, unitType, canvasIndex)
     self:StartMoving()
     api.Cursor:ClearCursor()
     api.Cursor:SetCursorImage(CURSOR_PATH.MOVE, 0, 0)
+
+    -- Запоминаем старт перетаскивания. Итоговую позицию считаем из дельты
+    -- курсора, а не из GetOffset/GetEffectiveOffset: на разложенном виджете они
+    -- отдают device-пиксели (якорь * uiscale) и меняются ролями между вызовами
+    -- (замер в клиенте: uiscale 0.93, якорь 718 -> GetEff 667.74, GetOffset 772.04).
+    local mx, my
+    pcall(function() mx, my = api.Input:GetMousePos() end)
+    self.dragMouseX, self.dragMouseY = mx, my
+    self.dragPosX, self.dragPosY = cfg.posX, cfg.posY
   end
 
   canvas.OnDragStop = function(self)
@@ -1401,24 +1410,40 @@ local function createPanelCanvas(windowId, unitType, canvasIndex)
     local cfg = canvasCfgOf(unitType, canvasIndex) or us
     if cfg.lockPositioning then return end
 
-    local x, y = self:GetEffectiveOffset()
-    if x == nil or y == nil then
-      x, y = self:GetOffset()
+    local x, y
+    local mx, my
+    pcall(function() mx, my = api.Input:GetMousePos() end)
+    if type(mx) == "number" and type(my) == "number"
+        and type(self.dragMouseX) == "number" and type(self.dragMouseY) == "number"
+        and type(self.dragPosX) == "number" and type(self.dragPosY) == "number" then
+      -- GetMousePos отдаёт device-пиксели, смещение якоря — единицы интерфейса.
+      local scale = 1
+      pcall(function()
+        local s = api.Interface:GetUIScale()
+        if type(s) == "number" and s > 0 then scale = s end
+      end)
+      x = math.floor(self.dragPosX + (mx - self.dragMouseX) / scale + 0.5)
+      y = math.floor(self.dragPosY + (my - self.dragMouseY) / scale + 0.5)
+    else
+      -- Запасной путь, если курсор прочитать не удалось.
+      x, y = self:GetEffectiveOffset()
+      if x == nil or y == nil then
+        x, y = self:GetOffset()
+      end
+      if type(x) == "number" and type(y) == "number" then
+        x = math.floor(x + 0.5)
+        y = math.floor(y + 0.5)
+      end
     end
+
     if type(x) == "number" and type(y) == "number" then
-      -- Позиция панели — целые единицы интерфейса. Дробное смещение от
-      -- GetEffectiveOffset() не воспроизводится AddAnchor'ом при пересборке
-      -- раскладки, и панель «уезжает» на следующем релайауте.
-      x = math.floor(x + 0.5)
-      y = math.floor(y + 0.5)
       cfg.posX = x
       cfg.posY = y
+      -- appliedPosX/Y = записанным значениям, чтобы следующая пересборка не
+      -- пере-якорила панель: повторный AddAnchor на уже разложенном виджете
+      -- кладёт её в другое пространство, чем якорь при создании.
       self.appliedPosX = x
       self.appliedPosY = y
-      -- Экран == сохранённое состояние сразу после отпускания: пере-якорим
-      -- виджет на только что записанные значения.
-      self:RemoveAllAnchors()
-      self:AddAnchor("TOPLEFT", "UIParent", x, y)
     end
 
     if settingsPage and settingsPage.updatePositionFields
@@ -1879,8 +1904,14 @@ local function renderCanvas(canvas, unitType, us, activeBuffs)
     canvas:SetWidth(totalWidth + dragHandle)
     canvas:SetHeight(totalHeight)
 
-    -- Позиция — только при пересборке и не во время перетаскивания.
-    if canvas.isDragging ~= true then
+    -- Пере-якорка ТОЛЬКО когда позиция реально изменилась. Тот же AddAnchor на
+    -- уже разложенном видимом виджете кладёт панель в другое пространство, чем
+    -- якорь при создании (замер в клиенте, uiscale 0.93, якорь 718: после
+    -- создания GetOffset 772.04 = 718/0.93, после пере-якорки GetEff 667.74 =
+    -- 718*0.93). Поэтому повторный якорь с теми же числами сдвигает панель.
+    -- Тот же приём у TTP: якорь трогаем только при реальном сдвиге.
+    if canvas.isDragging ~= true
+        and (canvas.appliedPosX ~= us.posX or canvas.appliedPosY ~= us.posY) then
       canvas:RemoveAllAnchors()
       canvas:AddAnchor("TOPLEFT", "UIParent", us.posX, us.posY)
       canvas.appliedPosX = us.posX
